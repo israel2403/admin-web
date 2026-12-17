@@ -1,0 +1,30 @@
+@font-face { font-family: 'Plus Jakarta Sans'; src: url('/fonts/plus_jakarta_sans_regular.ttf') format('truetype'); font-style: normal; font-weight: 400; font-display: swap; }
+@font-face { font-family: 'Plus Jakarta Sans'; src: url('/fonts/plus_jakarta_sans_semibold.ttf') format('truetype'); font-style: normal; font-weight: 600; font-display: swap; }
+@font-face { font-family: 'Plus Jakarta Sans'; src: url('/fonts/plus_jakarta_sans_bold.ttf') format('truetype'); font-style: normal; font-weight: 700; font-display: swap; }
+
+:root {
+  --primary: #064223;
+  --primary-container: #245a38;
+  --secondary: #396847;
+  --secondary-container: #bbefc4;
+  --surface: #f8f9ff;
+  --surface-low: #eff4ff;
+  --surface-high: #e6eeff;
+  --surface-dim: #d0dbed;
+  --on-surface: #121c2a;
+  --muted: #414941;
+  --outline: #c0c9bf;
+  --warning: #7b4100;
+  --warning-light: #ffb77d;
+  --warning-surface: #ffdcc3;
+  --error: #ba1a1a;
+  --error-surface: #ffdad6;
+  --white: #fff;
+  --shadow: 0 1px 2px rgb(18 28 42 / 7%);
+  --radius: 12px;
+  --sidebar-width: 232px;
+  font: 400 14px/1.5 'Plus Jakarta Sans', system-ui, sans-serif;
+  color: var(--on-surface);
+  background: var(--surface);
+  font-synthesis: none;
+}

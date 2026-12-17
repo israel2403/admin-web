@@ -33,6 +33,22 @@ Vitest with Testing Library. Plus Jakarta Sans is served locally (SIL OFL, `publ
 Mutations invalidate the `Specialist`, `Contributor` and `Analytics` tags, so lists and
 charts refresh after an assignment.
 
+## API contract
+
+RTK Query sends JSON:API 1.1 requests to `/api/v1` with
+`Accept: application/vnd.api+json` and the same Content-Type for writes.
+`src/app/jsonapi.ts` translates resources into the screen view models, resolves
+specialist names and assigned contributors from `included`, and reads error details.
+
+The catalog uses `GET /variants` and `GET /categories`. Lists use bracketed
+filters (such as `filter[search]` and `filter[specialist]`).
+The contributor list requests `include=specialist`, and the specialist profile
+requests `include=contributors`. Registrations send a typed resource document.
+Assignments use `PATCH /contributors/:id/relationships/specialist` and bulk
+assignments use `POST /specialists/:id/relationships/contributors`. A null
+relationship unassigns the contributor. Bulk errors use pointers to identify
+which selected contributor failed.
+
 ## Development
 
 ```sh
