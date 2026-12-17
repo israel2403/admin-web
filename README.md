@@ -1,0 +1,56 @@
+# admin-web
+
+Administration console for the Náhuatl–Spanish corpus (Tepetl). The administrator reviews
+statistics, registers specialists and contributors, and assigns each contributor to one
+specialist. The API is [admin-api](https://github.com/israel2403/admin-api).
+
+## Screens
+
+| Route | Purpose |
+|---|---|
+| `/estadisticas` | Totals, takes received vs validated per week, recordings by variant and category, specialist workload |
+| `/especialistas` | Specialist list, search and filters, "Agregar especialista" |
+| `/especialistas/:id` | Profile, assigned contributors, "Asignar colaboradores" (unassigned contributors of the specialist's variants) |
+| `/usuarios` | Contributor directory, "Registrar usuario", specialist selector per row |
+
+Sign-in is a placeholder: the real ADMIN login will come from identity-service.
+
+## Stack
+
+React 19, Vite 8, TypeScript, Redux Toolkit 2 with RTK Query, React Router 8, Recharts 3,
+Vitest with Testing Library. Plus Jakarta Sans is served locally (SIL OFL, `public/fonts`).
+
+### Redux Toolkit as the NgRx equivalent
+
+| NgRx | Here |
+|---|---|
+| Store | `configureStore` in `src/app/store.ts`, with typed `useAppDispatch` / `useAppSelector` |
+| Reducers and actions | `createSlice` (filters per screen, toasts) |
+| Selectors | `createSelector` (e.g. active specialists that serve a variant) |
+| Effects | `createListenerMiddleware` in `src/app/listeners.ts` (toast after assign, reassign or unassign) |
+| Data service | RTK Query (`src/app/api.ts`, each feature adds endpoints with `injectEndpoints`) |
+
+Mutations invalidate the `Specialist`, `Contributor` and `Analytics` tags, so lists and
+charts refresh after an assignment.
+
+## Development
+
+```sh
+npm ci
+npm run dev        # http://localhost:5173, /api is proxied to http://127.0.0.1:3000
+npm run lint && npm test && npm run build
+```
+
+Run admin-api locally (`npm run start:dev`) for real data; the tests mock HTTP.
+
+## Container and CI
+
+- `Dockerfile` runs lint, tests and the build, then serves `dist/` with unprivileged nginx on
+  port 8080. nginx forwards `/api/` to `API_UPSTREAM` (resolved per request) and sets
+  CSP and other security headers on every response. `/healthz` is the probe.
+- Pull requests run `.github/workflows/checks.yml`.
+- Jenkins (`Jenkinsfile`, multibranch job `admin-web-ci`) builds every branch: Trivy source scan,
+  image build, Trivy image scan and `ci/smoke-test.sh`. On `main` it pushes
+  `israelhf24/admin-web:sha-<commit>-build-<n>` and starts `staging/admin-web-promote`
+  (`Jenkinsfile.staging`), which deploys the digest to the `admin-staging` namespace and rolls
+  back if the rollout fails.
