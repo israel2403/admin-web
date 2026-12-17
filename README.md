@@ -70,3 +70,15 @@ Run admin-api locally (`npm run start:dev`) for real data; the tests mock HTTP.
   `israelhf24/admin-web:sha-<commit>-build-<n>` and starts `staging/admin-web-promote`
   (`Jenkinsfile.staging`), which deploys the digest to the `admin-staging` namespace and rolls
   back if the rollout fails.
+
+## Open the staging console
+
+admin-web runs in the `admin-staging` namespace on rocky with no public route until the
+ADMIN login exists. From a workstation, in two terminals:
+
+```sh
+ssh -N -L 127.0.0.1:8088:127.0.0.1:8088 rocky
+ssh rocky 'sudo -n /usr/local/bin/k3s kubectl -n admin-staging port-forward svc/admin-web 8088:80'
+```
+
+Then open `http://127.0.0.1:8088/`.
