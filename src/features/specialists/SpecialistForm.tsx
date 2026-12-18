@@ -3,11 +3,11 @@ import type { FormEvent } from 'react'
 import { errorMessage, useCatalogQuery } from '../../app/api'
 import { FormError, FormFooter, Modal, QueryState } from '../../components/common'
 import { validEmail } from '../../components/format'
-import { useCreateSpecialistMutation } from './specialists.api'
+import { useRegistration } from '../../app/registration'
 
 export function SpecialistForm({ onClose }: { onClose: () => void }) {
   const catalog = useCatalogQuery()
-  const [create, result] = useCreateSpecialistMutation()
+  const { register, busy } = useRegistration('specialists')
   const [selected, setSelected] = useState<string[]>([])
   const [error, setError] = useState('')
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -16,6 +16,7 @@ export function SpecialistForm({ onClose }: { onClose: () => void }) {
     const name = String(form.get('name') ?? '').trim()
     const email = String(form.get('email') ?? '').trim()
     const institution = String(form.get('institution') ?? '').trim()
+    const password = String(form.get('password') ?? '')
     setError('')
     if (name.length < 3 || name.length > 120) return setError('El nombre debe tener entre 3 y 120 caracteres.')
     if (!validEmail(email)) return setError('Ingresa un correo electrónico válido.')
@@ -23,8 +24,11 @@ export function SpecialistForm({ onClose }: { onClose: () => void }) {
     if (!selected.length || selected.some((code) => !catalog.data?.variants.some((variant) => variant.code === code))) {
       return setError('Selecciona al menos una variante del catálogo.')
     }
+    if (!password) return setError('Ingresa una contraseña.')
+    const passwordField = event.currentTarget.elements.namedItem('password') as HTMLInputElement
+    passwordField.value = ''
     try {
-      await create({ name, email, institution, variantCodes: selected }).unwrap()
+      await register({ name, email, password, institution, variantCodes: selected })
       onClose()
     } catch (failure) { setError(errorMessage(failure)) }
   }
@@ -33,6 +37,7 @@ export function SpecialistForm({ onClose }: { onClose: () => void }) {
       <div className="form-fields">
         <label>Nombre completo<input name="name" autoFocus required minLength={3} maxLength={120} /></label>
         <label>Correo institucional<input name="email" type="email" required /></label>
+        <label>Contraseña<input name="password" type="password" autoComplete="new-password" required /></label>
         <label>Institución<input name="institution" required /></label>
         <fieldset><legend>Variantes asignadas</legend>
           <QueryState loading={catalog.isLoading} error={catalog.error} retry={catalog.refetch} empty={!catalog.data?.variants.length}>
@@ -45,7 +50,7 @@ export function SpecialistForm({ onClose }: { onClose: () => void }) {
         </fieldset>
         <FormError message={error} />
       </div>
-      <FormFooter onClose={onClose} busy={result.isLoading} submit="Registrar especialista" />
+      <FormFooter onClose={onClose} busy={busy} submit="Registrar especialista" />
     </form>
   </Modal>
 }

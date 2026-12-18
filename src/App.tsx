@@ -1,5 +1,7 @@
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useState, type FormEvent } from 'react'
 import { Link, Navigate, NavLink, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router'
+import { authenticated, isAdmin, nonAdminMessage, sessionRequest, signedOut } from './app/auth'
+import { api } from './app/api'
 import { useAppDispatch, useAppSelector } from './app/store'
 import { ContributorsPage } from './features/contributors/ContributorsPage'
 import { SpecialistPage } from './features/specialists/SpecialistPage'
@@ -19,7 +21,7 @@ function Brand() {
     <span><strong>Tepetl</strong><small>Administración del corpus</small></span></div>
 }
 
-function Shell({ signOut }: { signOut: () => void }) {
+function Shell({ signOut }: { signOut: () => Promise<void> }) {
   const path = useLocation().pathname
   const active = navigation.find((item) => path.startsWith(item.path))
   const dispatch = useAppDispatch()
@@ -35,7 +37,7 @@ function Shell({ signOut }: { signOut: () => void }) {
     <div className="workspace">
       <header className="topbar">
         <div className="breadcrumb">Administración{active && <> <span aria-hidden="true">›</span> <strong>{active.label}</strong></>}</div>
-        <button className="button secondary" onClick={() => { dispatch(dismissToast()); signOut(); navigate('/acceso') }}>Cerrar sesión</button>
+        <button className="button secondary" onClick={() => { dispatch(dismissToast()); void signOut().finally(() => navigate('/acceso')) }}>Cerrar sesión</button>
       </header>
       <main><Suspense fallback={<p role="status">Cargando…</p>}><Outlet /></Suspense></main>
     </div>
@@ -45,30 +47,58 @@ function Shell({ signOut }: { signOut: () => void }) {
   </div>
 }
 
-export function AppRoutes() {
-  // Demo navigation only. Real administrator authentication will be enforced by the API.
-  const [signedIn, setSignedIn] = useState(() => sessionStorage.getItem('tepetl-admin-demo') === '1')
+function SignIn() {
+  const dispatch = useAppDispatch()
+  const message = useAppSelector((state) => state.auth.message)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
   const location = useLocation()
   const navigate = useNavigate()
-  function updateSession(active: boolean) {
-    if (active) sessionStorage.setItem('tepetl-admin-demo', '1')
-    else sessionStorage.removeItem('tepetl-admin-demo')
-    setSignedIn(active)
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const form = event.currentTarget
+    const fields = new FormData(form)
+    const email = String(fields.get('email') ?? '').trim()
+    const password = String(fields.get('password') ?? '')
+    form.reset()
+    setError('')
+    setBusy(true)
+    try {
+      const tokens = await sessionRequest('', { email, password })
+      if (!tokens || !isAdmin(tokens.accessToken)) {
+        if (tokens) await sessionRequest('/current', { refreshToken: tokens.refreshToken }, tokens.accessToken).catch(() => null)
+        setError(nonAdminMessage)
+        return
+      }
+      dispatch(authenticated(tokens))
+      const state: unknown = location.state
+      const from = typeof state === 'object' && state !== null && 'from' in state ? state.from : null
+      navigate(typeof from === 'string' && /^\/(estadisticas|especialistas|usuarios)(\/|$)/.test(from) ? from : '/estadisticas', { replace: true })
+    } catch { setError('No se pudo iniciar sesión. Revisa tus credenciales.') }
+    finally { setBusy(false) }
+  }
+  return <main className="login"><section className="card login-card"><Brand /><h1>Acceso de administración</h1>
+    <form className="form-fields" onSubmit={submit}>
+      <label>Correo electrónico<input name="email" type="email" autoComplete="username" required /></label>
+      <label>Contraseña<input name="password" type="password" autoComplete="current-password" required /></label>
+      {(error || message) && <p role="alert">{error || message}</p>}
+      <button className="button primary" disabled={busy}>{busy ? 'Ingresando…' : 'Iniciar sesión'}</button>
+    </form>
+  </section></main>
+}
+
+export function AppRoutes() {
+  const tokens = useAppSelector((state) => state.auth.tokens)
+  const location = useLocation()
+  const dispatch = useAppDispatch()
+  async function signOut() {
+    dispatch(signedOut(''))
+    dispatch(api.util.resetApiState())
+    if (tokens) await sessionRequest('/current', { refreshToken: tokens.refreshToken }, tokens.accessToken).catch(() => null)
   }
   return <Routes>
-    <Route path="/acceso" element={signedIn ? <Navigate to="/estadisticas" replace /> : <main className="login">
-      <section className="card login-card"><Brand /><h1>Acceso de administración</h1>
-        <p>Acceso de demostración para gestionar el corpus.</p>
-        <button className="button primary" onClick={() => {
-          const state: unknown = location.state
-          const from = typeof state === 'object' && state !== null && 'from' in state ? state.from : null
-          updateSession(true)
-          navigate(typeof from === 'string' && /^\/(estadisticas|especialistas|usuarios)(\/|$)/.test(from)
-            ? from : '/estadisticas', { replace: true })
-        }}>Entrar al panel</button>
-      </section>
-    </main>} />
-    <Route element={signedIn ? <Shell signOut={() => updateSession(false)} /> :
+    <Route path="/acceso" element={tokens ? <Navigate to="/estadisticas" replace /> : <SignIn />} />
+    <Route element={tokens ? <Shell signOut={signOut} /> :
       <Navigate to="/acceso" replace state={{ from: location.pathname }} />}>
       <Route index element={<Navigate to="/estadisticas" replace />} />
       <Route path="/estadisticas" element={<AnalyticsPage />} />

@@ -4,13 +4,13 @@ import { errorMessage, useCatalogQuery } from '../../app/api'
 import type { Gender } from '../../app/contracts'
 import { FormError, FormFooter, Modal, QueryState } from '../../components/common'
 import { validEmail } from '../../components/format'
-import { useCreateContributorMutation } from './contributors.api'
+import { useRegistration } from '../../app/registration'
 
 const genders: Record<Gender, string> = { F: 'Femenino', M: 'Masculino', X: 'Otro', NA: 'Prefiero no responder' }
 
 export function ContributorForm({ onClose }: { onClose: () => void }) {
   const catalog = useCatalogQuery()
-  const [create, result] = useCreateContributorMutation()
+  const { register, busy } = useRegistration('contributors')
   const [error, setError] = useState('')
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -23,6 +23,7 @@ export function ContributorForm({ onClose }: { onClose: () => void }) {
     const age = read('ageYears')
     const ageYears = age ? Number(age) : undefined
     const gender = read('gender') as Gender | ''
+    const password = String(form.get('password') ?? '')
     setError('')
     if (!name) return setError('Ingresa el nombre.')
     if (!validEmail(email)) return setError('Ingresa un correo electrónico válido.')
@@ -31,8 +32,11 @@ export function ContributorForm({ onClose }: { onClose: () => void }) {
     if (ageYears !== undefined && (!Number.isInteger(ageYears) || ageYears < 0 || ageYears > 120)) {
       return setError('La edad debe ser un número entero entre 0 y 120.')
     }
+    if (!password) return setError('Ingresa una contraseña.')
+    const passwordField = event.currentTarget.elements.namedItem('password') as HTMLInputElement
+    passwordField.value = ''
     try {
-      await create({ name, email, community, variantCode, ageYears, gender: gender || undefined }).unwrap()
+      await register({ name, email, password, community, variantCode, ageYears, gender: gender || undefined })
       onClose()
     } catch (failure) { setError(errorMessage(failure)) }
   }
@@ -41,6 +45,7 @@ export function ContributorForm({ onClose }: { onClose: () => void }) {
       <div className="form-fields">
         <label>Nombre completo<input name="name" required autoFocus /></label>
         <label>Correo electrónico<input name="email" type="email" required /></label>
+        <label>Contraseña<input name="password" type="password" autoComplete="new-password" required /></label>
         <label>Comunidad<input name="community" required /></label>
         <QueryState loading={catalog.isLoading} error={catalog.error} retry={catalog.refetch} empty={!catalog.data?.variants.length}>
           <label>Variante<select name="variantCode" defaultValue="" required><option value="">Selecciona una variante</option>
@@ -55,7 +60,7 @@ export function ContributorForm({ onClose }: { onClose: () => void }) {
         </div>
         <FormError message={error} />
       </div>
-      <FormFooter onClose={onClose} busy={result.isLoading} submit="Guardar usuario" />
+      <FormFooter onClose={onClose} busy={busy} submit="Guardar usuario" />
     </form>
   </Modal>
 }

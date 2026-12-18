@@ -6,6 +6,7 @@ server {
 
     # Resolve the API name at request time, so nginx starts even when the API is down.
     resolver ${NGINX_LOCAL_RESOLVERS} valid=30s ipv6=off;
+    set $identity_upstream ${IDENTITY_UPSTREAM};
     set $api_upstream ${API_UPSTREAM};
 
     # Without this, any add_header inside a location would drop these server-level headers.
@@ -17,7 +18,7 @@ server {
 
     location = /healthz { access_log off; default_type text/plain; return 200 "ok\n"; }
 
-    location /api/ {
+    location /api/v1/admin/ {
         proxy_pass $api_upstream;
         proxy_set_header Host $host;
         proxy_set_header X-Request-Id $request_id;
@@ -26,7 +27,18 @@ server {
         client_max_body_size 1m;
     }
 
+    location ~ ^/api/v1/sessions(/refresh|/current)?$ {
+        proxy_pass $identity_upstream;
+        proxy_set_header Host $host;
+        proxy_set_header X-Request-Id $request_id;
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 30s;
+        client_max_body_size 1m;
+    }
+
+    location = / { return 302 /admin/; }
+    location = /admin { return 302 /admin/; }
     # Hashed build assets never change; index.html must always be fresh.
-    location /assets/ { expires 1y; add_header Cache-Control "public, immutable" always; try_files $uri =404; }
-    location / { add_header Cache-Control "no-cache" always; try_files $uri /index.html; }
+    location /admin/assets/ { alias /usr/share/nginx/html/assets/; expires 1y; add_header Cache-Control "public, immutable" always; try_files $uri =404; }
+    location /admin/ { alias /usr/share/nginx/html/; add_header Cache-Control "no-cache" always; try_files $uri $uri/ /admin/index.html; }
 }

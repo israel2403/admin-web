@@ -31,7 +31,7 @@ export function resource<A>(type: string, id: string, attributes: A) {
 export function specialistResource(item: Specialist, contributors?: Contributor[]) {
   const { id, ...attributes } = item
   return { ...resource('specialists', id, attributes), relationships: {
-    contributors: { links: { related: '/api/v1/contributors' }, ...(contributors && {
+    contributors: { links: { related: '/api/v1/admin/contributors' }, ...(contributors && {
       data: contributors.map((person) => ({ type: 'contributors', id: person.id })),
     }) },
   } }
@@ -43,7 +43,7 @@ export function contributorResource(item: Contributor) {
   } }
 }
 export function list<T>(data: T[], included?: { type: string; id: string; attributes: unknown }[]) {
-  return { data, meta: { total: data.length }, links: { self: '/api/v1/fixture' }, ...(included && { included }) }
+  return { data, meta: { total: data.length }, links: { self: '/api/v1/admin/fixture' }, ...(included && { included }) }
 }
 export function failure(code: string, detail: string, status: number, pointer?: string) {
   return { status: String(status), code, title: code, detail, ...(pointer && { source: { pointer } }) }
@@ -52,12 +52,12 @@ export function json(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: { 'Content-Type': mediaType } })
 }
 export function mockApi(override?: (request: Request, path: string) => Response | undefined | Promise<Response | undefined>) {
-  return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
-    const request = input instanceof Request ? input : new Request(input)
+  return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+    const request = input instanceof Request ? input : new Request(input, init)
     expect(request.headers.get('accept')).toBe(mediaType)
     if (request.method !== 'GET') expect(request.headers.get('content-type')).toBe(mediaType)
     const url = new URL(request.url)
-    const path = url.pathname.replace(/^\/api\/v1/, '')
+    const path = url.pathname.replace(/^\/api\/v1(?:\/admin)?/, '')
     const custom = await override?.(request, path)
     if (custom) return custom
     if (request.method !== 'GET') throw new Error(`Unexpected test request ${request.method} ${path}`)
@@ -85,3 +85,5 @@ export function mockApi(override?: (request: Request, path: string) => Response 
     }
   })
 }
+
+export const adminToken = 'header.' + btoa(JSON.stringify({ roles: ['ADMIN'] })) + '.signature'

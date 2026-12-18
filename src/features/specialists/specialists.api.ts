@@ -1,7 +1,7 @@
 import { api, assignmentTags, params } from '../../app/api'
-import { createDocument, identifier, readList, readSpecialist, readSpecialistDetail, relationshipDocument } from '../../app/jsonapi'
+import { identifier, readList, readSpecialist, readSpecialistDetail, relationshipDocument } from '../../app/jsonapi'
 import type { Document, SpecialistResource } from '../../app/jsonapi'
-import type { List, NewSpecialist, Specialist, SpecialistDetail, SpecialistFilters } from '../../app/contracts'
+import type { List, Specialist, SpecialistDetail, SpecialistFilters } from '../../app/contracts'
 
 export const specialistsApi = api.injectEndpoints({
   endpoints: (build) => ({
@@ -14,11 +14,6 @@ export const specialistsApi = api.injectEndpoints({
       query: (id) => ({ url: `specialists/${id}`, params: { include: 'contributors' } }),
       transformResponse: readSpecialistDetail, providesTags: ['Specialist', 'Contributor'],
     }),
-    createSpecialist: build.mutation<Specialist, NewSpecialist>({
-      query: (body) => ({ url: 'specialists', method: 'POST', body: createDocument('specialists', body) }),
-      transformResponse: (response: Document<SpecialistResource>) => readSpecialist(response.data),
-      invalidatesTags: (_result, error) => error ? [] : ['Specialist', 'Analytics'],
-    }),
     assignContributors: build.mutation<null, { id: string; contributorIds: string[] }>({
       query: ({ id, contributorIds }) => ({
         url: `specialists/${id}/relationships/contributors`, method: 'POST',
@@ -28,4 +23,4 @@ export const specialistsApi = api.injectEndpoints({
     }),
   }),
 })
-export const { useSpecialistsQuery, useSpecialistQuery, useCreateSpecialistMutation, useAssignContributorsMutation } = specialistsApi
+export const { useSpecialistsQuery, useSpecialistQuery, useAssignContributorsMutation } = specialistsApi

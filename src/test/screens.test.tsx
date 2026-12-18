@@ -4,12 +4,14 @@ import { Provider } from 'react-redux'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
 import { AppRoutes } from '../App'
+import { authenticated } from '../app/auth'
 import { makeStore } from '../app/store'
-import { contributor, contributorResource, failure, json, list, mockApi, specialist, specialistResource } from './fixtures'
+import { adminToken, contributor, contributorResource, failure, json, list, mockApi, specialist, specialistResource } from './fixtures'
 
 function renderPage(path: string) {
-  sessionStorage.setItem('tepetl-admin-demo', '1')
-  render(<Provider store={makeStore()}><MemoryRouter initialEntries={[path]}><AppRoutes /></MemoryRouter></Provider>)
+  const store = makeStore()
+  store.dispatch(authenticated({ accessToken: adminToken, refreshToken: 'refresh-fixture' }))
+  render(<Provider store={store}><MemoryRouter initialEntries={[path]}><AppRoutes /></MemoryRouter></Provider>)
   return userEvent.setup()
 }
 
@@ -50,11 +52,12 @@ describe('Pantallas del panel', () => {
     expect(within(dialog).getByRole('alert')).toHaveTextContent('entre 3 y 120')
     await user.type(within(dialog).getByLabelText('Nombre completo'), newName)
     await user.type(within(dialog).getByLabelText('Correo institucional'), 'new@example.invalid')
+    await user.type(within(dialog).getByLabelText('Contraseña'), 'fixture-password')
     await user.type(within(dialog).getByLabelText('Institución'), 'Institución ficticia')
     await user.click(within(dialog).getByLabelText('Zongolica'))
     await user.click(within(dialog).getByRole('button', { name: 'Registrar especialista' }))
     expect(await screen.findByRole('link', { name: newName })).toBeVisible()
-    expect(bodies).toEqual([{ data: { type: 'specialists', attributes: { name: newName, email: 'new@example.invalid', institution: 'Institución ficticia', variantCodes: ['zongolica-ver'] } } }])
+    expect(bodies).toEqual([{ data: { type: 'specialists', attributes: { name: newName, email: 'new@example.invalid', password: 'fixture-password', institution: 'Institución ficticia', variantCodes: ['zongolica-ver'] } } }])
     expect(trigger).toHaveFocus()
   })
 
@@ -120,6 +123,7 @@ describe('Pantallas del panel', () => {
     const dialog = screen.getByRole('dialog')
     await user.type(within(dialog).getByLabelText('Nombre completo'), 'Usuario ficticio')
     await user.type(within(dialog).getByLabelText('Correo electrónico'), 'new@example.invalid')
+    await user.type(within(dialog).getByLabelText('Contraseña'), 'fixture-password')
     await user.type(within(dialog).getByLabelText('Comunidad'), 'Comunidad ficticia')
     await user.selectOptions(within(dialog).getByLabelText('Variante'), 'zongolica-ver')
     const age = within(dialog).getByLabelText(/Edad/)
@@ -133,7 +137,7 @@ describe('Pantallas del panel', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Guardar usuario' }))
     expect(await within(dialog).findByText('Ese correo ya está registrado.')).toBeVisible()
     expect(submissions).toEqual([{ data: { type: 'contributors', attributes: {
-      name: 'Usuario ficticio', email: 'new@example.invalid', community: 'Comunidad ficticia',
+      name: 'Usuario ficticio', email: 'new@example.invalid', password: 'fixture-password', community: 'Comunidad ficticia',
       variantCode: 'zongolica-ver', ageYears: 0, gender: 'NA',
     } } }])
   })

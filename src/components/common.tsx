@@ -9,7 +9,7 @@ export function StatusBadge({ status }: { status: Status }) {
 }
 
 export function VariantTag({ code, variants }: { code: string; variants?: Variant[] }) {
-  return <span className="variant-tag">{variants?.find((item) => item.code === code)?.label ?? code}</span>
+  return <span className="variant-tag">{variants?.find((item) => item.code === code)?.label ?? (code || 'Sin variante registrada')}</span>
 }
 
 export function StatusFilter({ value, onChange }: { value: Status | ''; onChange: (value: Status | '') => void }) {
