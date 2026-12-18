@@ -13,7 +13,7 @@ specialist. The API is [admin-api](https://github.com/israel2403/admin-api).
 | `/especialistas/:id` | Profile, assigned contributors, "Asignar colaboradores" (unassigned contributors of the specialist's variants) |
 | `/usuarios` | Contributor directory, "Registrar usuario", specialist selector per row |
 
-Sign-in is a placeholder: the real ADMIN login will come from identity-service.
+Sign-in uses identity-service and requires the ADMIN role. Routes in this table are relative to /admin/.
 
 ## Stack
 
@@ -35,7 +35,7 @@ charts refresh after an assignment.
 
 ## API contract
 
-RTK Query sends JSON:API 1.1 requests to `/api/v1` with
+RTK Query sends JSON:API 1.1 requests to `/api/v1/admin` with
 `Accept: application/vnd.api+json` and the same Content-Type for writes.
 `src/app/jsonapi.ts` translates resources into the screen view models, resolves
 specialist names and assigned contributors from `included`, and reads error details.
@@ -53,7 +53,7 @@ which selected contributor failed.
 
 ```sh
 npm ci
-npm run dev        # http://localhost:5173, /api is proxied to http://127.0.0.1:3000
+npm run dev        # http://localhost:5173/admin/, admin API is proxied to http://127.0.0.1:3000
 npm run lint && npm test && npm run build
 ```
 
@@ -62,7 +62,7 @@ Run admin-api locally (`npm run start:dev`) for real data; the tests mock HTTP.
 ## Container and CI
 
 - `Dockerfile` runs lint, tests and the build, then serves `dist/` with unprivileged nginx on
-  port 8080. nginx forwards `/api/` to `API_UPSTREAM` (resolved per request) and sets
+  port 8080. nginx forwards `/api/v1/admin/` to `API_UPSTREAM` (resolved per request) and sets
   CSP and other security headers on every response. `/healthz` is the probe.
 - Pull requests run `.github/workflows/checks.yml`.
 - Jenkins (`Jenkinsfile`, multibranch job `admin-web-ci`) builds every branch: Trivy source scan,
@@ -82,3 +82,14 @@ ssh rocky 'sudo -n /usr/local/bin/k3s kubectl -n admin-staging port-forward svc/
 ```
 
 Then open `http://127.0.0.1:8088/`.
+
+## Administration sign-in
+
+The SPA is served at `/admin/`, with the API mounted at `/api/v1/admin`.
+Configure nginx with `API_UPSTREAM` (admin-api origin) and
+`IDENTITY_UPSTREAM` (identity-service origin). Vite proxies the session paths
+to `IDENTITY_UPSTREAM` (default localhost:8080) in development.
+
+An identity account with the ADMIN role is required. Tokens are held in
+memory; reloading the page requires signing in again. Sign-out revokes the
+refresh session and clears the local application state.

@@ -1,6 +1,7 @@
 import { configureStore } from '@reduxjs/toolkit'
 import { useDispatch, useSelector } from 'react-redux'
 import { api } from './api'
+import { auth } from './auth'
 import { makeListeners } from './listeners'
 import { specialistFilters } from '../features/specialists/specialists.slice'
 import { contributorFilters } from '../features/contributors/contributors.slice'
@@ -8,7 +9,8 @@ import { toast } from '../features/ui/toast.slice'
 
 export function makeStore() {
   return configureStore({
-    reducer: { [api.reducerPath]: api.reducer, specialistFilters, contributorFilters, toast },
+    devTools: false,
+    reducer: { auth, [api.reducerPath]: api.reducer, specialistFilters, contributorFilters, toast },
     middleware: (defaults) => defaults().prepend(makeListeners().middleware).concat(api.middleware),
   })
 }

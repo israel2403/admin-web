@@ -15,7 +15,7 @@ export function AssignmentDialog({ specialist, variants, onClose }: {
   const [error, setError] = useState('')
   const list = useContributorsQuery({ unassigned: true, search: search.trim() })
   const [assign, result] = useAssignContributorsMutation()
-  const eligible = list.currentData?.data.filter((item) => !item.specialistId && specialist.variantCodes.includes(item.variantCode)) ?? []
+  const eligible = list.currentData?.data.filter((item) => !item.specialistId && (!item.variantCode || specialist.variantCodes.includes(item.variantCode))) ?? []
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!selected.length) return
