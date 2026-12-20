@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import { useCatalogQuery } from '../../app/api'
 import { useAppDispatch, useAppSelector } from '../../app/store'
 import type { Contributor, Specialist } from '../../app/contracts'
 import { Avatar, KPIs, PageTitle, QueryState, StatusBadge, StatusFilter, VariantFilter, VariantTag } from '../../components/common'
 import { count, formatDate } from '../../components/format'
 import { useSummaryQuery } from '../analytics/analytics.api'
+import { Phones } from '../phones/Phones'
 import { useSpecialistsQuery } from '../specialists/specialists.api'
 import { ContributorForm } from './ContributorForm'
 import { useAssignSpecialistMutation, useContributorsQuery, useUnassignSpecialistMutation } from './contributors.api'
@@ -41,6 +42,7 @@ export function ContributorsPage() {
   const specialists = useSpecialistsQuery({})
   const summary = useSummaryQuery()
   const [creating, setCreating] = useState(false)
+  const [expanded, setExpanded] = useState<string | null>(null)
   const rows = list.currentData?.data ?? []
   const choices = specialists.data?.data ?? []
   const update = (change: Partial<typeof filters>) => dispatch(changeContributorFilters(change))
@@ -75,14 +77,18 @@ export function ContributorsPage() {
         <div className="table-scroll"><table>
           <thead><tr><th>Identidad</th><th>Comunidad</th><th>Variante</th><th>Especialista</th><th>Donaciones</th>
             <th>Tomas validadas</th><th>Registro</th></tr></thead>
-          <tbody>{rows.map((item) => <tr key={item.id}>
+          <tbody>{rows.map((item) => <Fragment key={item.id}><tr>
             <td><div className="person"><Avatar name={item.name} /><div><strong>{item.name}</strong><small>{item.alias}</small>
-              <StatusBadge status={item.status} /></div></div></td>
+              <StatusBadge status={item.status} />
+              <button className="button text-button" aria-expanded={expanded === item.id} aria-label={`Teléfonos de ${item.name}`}
+                onClick={() => setExpanded(expanded === item.id ? null : item.id)}>Teléfonos</button></div></div></td>
             <td>{item.community}</td><td><VariantTag code={item.variantCode} variants={catalog.data?.variants} /></td>
             <td><SpecialistSelector contributor={item} specialists={choices} unavailable={!specialists.data} /></td>
             <td className="number">{count.format(item.contributions)}</td><td className="number">{count.format(item.validatedTakes)}</td>
             <td className="date">{formatDate(item.createdAt)}</td>
-          </tr>)}</tbody>
+          </tr>
+          {expanded === item.id && <tr><td colSpan={7}><Phones userId={item.id} /></td></tr>}
+          </Fragment>)}</tbody>
         </table></div>
         <p className="table-footer">{count.format(rows.length)} colaboradores</p>
       </QueryState>
