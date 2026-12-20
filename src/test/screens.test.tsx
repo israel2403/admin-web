@@ -171,3 +171,80 @@ describe('Pantallas del panel', () => {
     expect(screen.getByRole('link', { name: 'Volver a especialistas' })).toHaveAttribute('href', '/especialistas')
   })
 })
+
+describe('Teléfonos', () => {
+  const active = { type: 'devices', id: 'phone', attributes: {
+    name: 'Moto G', status: 'ACTIVE', lastSeenAt: '2026-12-19T23:40:00Z', pendingUploads: 3,
+  } }
+  const released = { ...active, attributes: { ...active.attributes, status: 'RELEASED',
+    releasedAt: '2026-12-20T12:00:00Z', releaseReason: 'ADMIN', uploadsUntil: '2099-01-01T00:00:00Z' } }
+
+  it('muestra estados, motivos y solo plazos vigentes en la ficha del especialista', async () => {
+    mockApi((_, path) => path === `/users/${specialist.id}/phones` ? json(list([
+      active, { ...active, id: 'other', attributes: { ...active.attributes, status: 'INACTIVE' } },
+      released,
+      ...['SIGNED_OUT', 'RELEASE_CODE'].map((releaseReason) => ({ ...released, id: releaseReason,
+        attributes: { ...released.attributes, releaseReason, uploadsUntil: '2020-01-01T00:00:00Z' } })),
+    ].map((phone, index) => ({ ...phone, id: String(index) })))) : undefined)
+    renderPage(`/especialistas/${specialist.id}`)
+    const section = within(await screen.findByRole('region', { name: 'Teléfonos' }))
+    expect(await section.findByText('Activo')).toBeVisible()
+    expect(section.getByText('Inactivo')).toBeVisible()
+    expect(section.getAllByText('Liberado')).toHaveLength(3)
+    expect(section.getByText(/Liberado por un administrador.*2026/)).toBeVisible()
+    expect(section.getByText(/Cerró sesión/)).toBeVisible()
+    expect(section.getByText(/Código de liberación/)).toBeVisible()
+    expect(section.getByText(/Puede enviar grabaciones pendientes hasta/)).toBeVisible()
+    expect(section.getByRole('button', { name: 'Liberar teléfono' })).toBeVisible()
+  })
+
+  it.each([true, false])('valida el motivo y actualiza la lista (robado=%s)', async (stolen) => {
+    let body: unknown
+    mockApi(async (request, path) => {
+      if (path === `/users/${contributor.id}/phones`) return json(list([body ? released : active]))
+      if (path === '/phones/phone' && request.method === 'PATCH') {
+        body = await request.json()
+        return json({ data: released })
+      }
+    })
+    const user = renderPage('/usuarios')
+    await user.click(await screen.findByRole('button', { name: /Teléfonos de/ }))
+    expect(await screen.findByText('Moto G')).toBeVisible()
+    expect(screen.getByText('3 grabaciones sin enviar')).toBeVisible()
+    expect(screen.getByText(/Último contacto:.*2026/)).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Liberar teléfono' }))
+    const note = screen.getByLabelText('Motivo')
+    expect(note).toHaveFocus()
+    const submit = screen.getByRole('button', { name: 'Liberar' })
+    expect(submit).toBeDisabled()
+    for (const value of [' ab ', 'a'.repeat(501)]) {
+      fireEvent.change(note, { target: { value } })
+      expect(submit).toBeDisabled()
+    }
+    fireEvent.change(note, { target: { value: '  Sin acceso  ' } })
+    const checkbox = screen.getByLabelText(/El teléfono fue robado/)
+    expect(checkbox).not.toBeChecked()
+    expect(screen.getByText(/se enviarán cuando tenga conexión/)).toBeVisible()
+    if (stolen) {
+      await user.click(checkbox)
+      expect(screen.getByText(/ya no se podrá enviar/)).toBeVisible()
+    }
+    await user.click(submit)
+    expect(await screen.findByText('Teléfono liberado.')).toBeVisible()
+    expect(await screen.findByText('Liberado')).toBeVisible()
+    expect(body).toEqual({ data: { type: 'devices', id: 'phone',
+      attributes: { status: 'RELEASED', releaseNote: 'Sin acceso', keepUploads: !stolen } } })
+  })
+
+  it('explica el conflicto cuando ya se liberó', async () => {
+    mockApi((_, path) => {
+      if (path === `/users/${specialist.id}/phones`) return json(list([active]))
+      if (path === '/phones/phone') return json({ errors: [failure('INVALID_STATE_TRANSITION', 'Conflict', 409)] }, 409)
+    })
+    const user = renderPage(`/especialistas/${specialist.id}`)
+    await user.click(await screen.findByRole('button', { name: 'Liberar teléfono' }))
+    await user.type(screen.getByLabelText('Motivo'), 'Teléfono perdido')
+    await user.click(screen.getByRole('button', { name: 'Liberar' }))
+    expect(await screen.findByText('Este teléfono ya estaba liberado.')).toBeVisible()
+  })
+})

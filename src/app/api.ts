@@ -54,7 +54,7 @@ export const authorizedQuery: BaseQueryFn<string | FetchArgs, unknown, FetchBase
 
 export const api = createApi({
   baseQuery: authorizedQuery,
-  tagTypes: ['Specialist', 'Contributor', 'Analytics'],
+  tagTypes: ['Phone', 'Specialist', 'Contributor', 'Analytics'],
   endpoints: (build) => ({
     catalog: build.query<Catalog, void>({
       async queryFn(_arg, _queryApi, _options, baseQuery) {

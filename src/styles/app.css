@@ -1,6 +1,6 @@
 *, *::before, *::after { box-sizing: border-box; }
 body { margin: 0; min-width: 320px; }
-button, input, select { font: inherit; }
+button, input, textarea, select { font: inherit; }
 button, select { cursor: pointer; }
 button:disabled, select:disabled { cursor: not-allowed; opacity: .65; }
 a { color: var(--primary); text-underline-offset: .18em; }
@@ -66,7 +66,7 @@ button.icon-button { min-width: 38px; padding: 0 10px; font-size: 1.2rem; }
 .toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; padding: 14px; }
 .toolbar .search { min-width: min(210px, 100%); flex: 1 1 210px; }
 label { display: grid; gap: 5px; font-size: .85rem; font-weight: 600; }
-input:not([type=checkbox]), select {
+input:not([type=checkbox]), textarea, select {
   width: 100%; min-height: 38px; padding: 7px 10px; border: 1px solid var(--surface-dim); border-radius: 7px;
   background: var(--surface-low); color: var(--on-surface); font-weight: 400;
 }
@@ -146,3 +146,6 @@ legend { font-weight: 700; font-size: .85rem; padding: 0 4px; }
   .toolbar label:not(.check) { flex: 1; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto; } }
+.phone-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 12px 16px; border-top: 1px solid var(--surface-low); }
+.phone-row p { margin: 4px 0; color: var(--muted); }
+.phone-row strong { overflow-wrap: anywhere; }

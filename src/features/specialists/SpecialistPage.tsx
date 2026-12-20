@@ -5,6 +5,7 @@ import { Avatar, KPIs, PageTitle, QueryState, StatusBadge, VariantTag } from '..
 import { count, formatDate } from '../../components/format'
 import { useUnassignSpecialistMutation } from '../contributors/contributors.api'
 import { AssignmentDialog } from './AssignmentDialog'
+import { Phones } from '../phones/Phones'
 import { useSpecialistQuery } from './specialists.api'
 
 export function SpecialistPage() {
@@ -52,6 +53,7 @@ export function SpecialistPage() {
           </table></div>
         </QueryState>
       </section>
+      <Phones key={item.id} userId={item.id} />
       {assigning && <AssignmentDialog specialist={item} variants={catalog?.variants} onClose={() => setAssigning(false)} />}
     </>}
   </QueryState>

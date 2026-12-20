@@ -64,6 +64,7 @@ export function mockApi(override?: (request: Request, path: string) => Response 
     switch (path) {
       case '/variants': return json(list(catalog.variants.map(({ code, ...attributes }) => resource('variants', code, attributes))))
       case '/categories': return json(list(catalog.categories.map(({ code, ...attributes }) => resource('categories', code, attributes))))
+      case `/users/${specialist.id}/phones`: return json(list([]))
       case '/specialists': return json(list([specialistResource(specialist)]))
       case `/specialists/${specialist.id}`:
         expect(url.searchParams.get('include')).toBe('contributors')
